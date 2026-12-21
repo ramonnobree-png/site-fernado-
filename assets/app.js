@@ -50,7 +50,7 @@
       return '<section class="hero home"><span class="kicker">Currículo · Planejamento · Recursos</span><h1>Portal de Humanidades e Formação Integral</h1><p class="lead">Conteúdos, planejamentos, recursos didáticos e banco de questões de Filosofia, Sociologia e Ensino Religioso, articulados ao Paradigma Pedagógico Inaciano.</p>' + searchForm() + "</section>" +
         '<section><h2>Ensino Fundamental II</h2><div class="grid">' + card("#/ensino-religioso", "6º ao 9º ano", "Ensino Religioso", "Matriz por ano, habilidades BNCC, progressão vertical do 1º ao 9º ano e modelo de planejamento 2027.") + "</div></section>" +
         '<section><h2>Ensino Médio</h2><div class="grid">' + card("#/filosofia", "1ª a 3ª série", "Filosofia", "Da atitude filosófica aos problemas do presente.") + card("#/sociologia", "1ª a 3ª série", "Sociologia", "Olhar sociológico, desigualdades, poder e cidadania.") + "</div></section>" +
-        '<section><h2>Transversal</h2><div class="grid">' + card("#/formacao-integral", "PPI", "Formação Integral e Pedagogia Inaciana", "Contexto, experiência, reflexão, ação e avaliação.") + card("#/banco-de-questoes", "ENEM e vestibulares", "Banco de questões", "Questões com fonte, gabarito e habilidade.") + card("#/biblioteca", "Recursos", "Biblioteca", "Imagens, mapas mentais, vídeos e textos.") + "</div></section>";
+        '<section><h2>Transversal</h2><div class="grid">' + card("#/formacao-integral", "PPI", "Formação Integral e Pedagogia Inaciana", "Contexto, experiência, reflexão, ação e avaliação.") + card("#/atividades", "30 atividades", "Atividades", "Todas as atividades com fonte, por disciplina.") + card("#/banco-de-questoes", "ENEM e vestibulares", "Banco de questões", "Questões com fonte, gabarito e habilidade.") + card("#/biblioteca", "Recursos", "Biblioteca", "Imagens, mapas mentais, vídeos e textos.") + "</div></section>";
     },
     "ensino-religioso": function () {
       return crumbs([["Ensino Religioso"]]) + hero("Ensino Fundamental II · 6º ao 9º ano", "Ensino Religioso", "Estudo plural e respeitoso dos fenômenos religiosos e das filosofias de vida, com base nas habilidades da BNCC, sem exigir adesão a nenhuma crença.") +
@@ -106,6 +106,17 @@
         "<section><h2>Fluxo editorial</h2><p class=\"flow\">Rascunho → Em revisão → Aprovado → Publicado → Arquivado</p><p class=\"muted\">Ajustes solicitados voltam para rascunho. Toda publicação registra autor, revisor, data, versão e fontes.</p></section>" +
         "<section><h2>Perfis</h2>" + ul(["Administrador principal: acesso total, convites, auditoria", "Editor/Professor: cria e envia para revisão", "Revisor pedagógico: aprova ou pede ajustes", "Visitante: consulta conteúdos públicos"]) + "</section>";
     },
+    "atividades": function (q, c) {
+      var names = { fil: "Filosofia", soc: "Sociologia", er: "Ensino Religioso" }, A = D.atividades || {}, total = 0;
+      var keys = Object.keys(A).filter(function (k) { return !c || k.indexOf(c) === 0; });
+      var tabs = '<nav class="tabs" aria-label="Filtrar por componente"><a href="#/atividades"' + (!c ? ' aria-current="true"' : "") + ">Todas</a>" + Object.keys(names).map(function (n) { return '<a href="#/atividades?c=' + n + '"' + (c === n ? ' aria-current="true"' : "") + ">" + names[n] + "</a>"; }).join("") + "</nav>";
+      var body = keys.map(function (k) {
+        var comp = k.replace(/\d/g, ""), n = k.replace(/\D/g, ""), label = names[comp] + " · " + n + (comp === "er" ? "º ano" : "ª série"), href = comp === "er" ? "#/ensino-religioso/" + n : "#/" + (comp === "fil" ? "filosofia/" : "sociologia/") + n;
+        total += A[k].length;
+        return '<section><h2><a href="' + href + '">' + esc(label) + '</a></h2><div class="grid">' + A[k].map(function (x) { return '<article class="card static act"><span class="kicker">' + esc(x[1]) + "</span><h3>" + esc(x[0]) + "</h3><p>" + esc(x[2]) + '</p><p class="src">Fonte: ' + esc(x[3]) + "</p></article>"; }).join("") + "</div></section>";
+      }).join("");
+      return crumbs([["Atividades"]]) + hero("Banco de atividades", "Atividades", "Atividades autorais para Filosofia, Sociologia e Ensino Religioso, cada uma com tipo, habilidade e fonte de referência.") + tabs + '<p class="muted" role="status">' + total + " atividade(s)</p>" + body;
+    },
     "fontes": function () {
       return crumbs([["Fontes"]]) + hero("Referências", "Fontes e referências", "Documentos oficiais, obras em domínio público e livros didáticos usados como base para conteúdos e atividades.") +
         (D.fontes || []).map(function (g) { return "<section><h2>" + esc(g[0]) + "</h2><ul>" + g[1].map(function (f) { return "<li>" + (f[1] ? '<a href="' + esc(f[1]) + '" target="_blank" rel="noopener">' + esc(f[0]) + "</a>" : esc(f[0])) + "</li>"; }).join("") + "</ul></section>"; }).join("") +
@@ -131,7 +142,7 @@
   function serie(k, name, s) {
     var d = D[k][s], slug = name.toLowerCase();
     if (!d) return null;
-    return crumbs([[name, "#/" + slug], [s + "ª série"]]) + hero(name + " · " + s + "ª série", d[0]) + '<section><h2>Unidades</h2><ol class="units">' + d[1].map(function (u, i) { var inf = ((D[k + "Info"] || {})[s] || [])[i] || []; return "<li><h3>" + esc(u) + "</h3>" + (inf[0] ? "<p>" + esc(inf[0]) + "</p>" : "") + codes(inf[1]) + "</li>"; }).join("") + "</ol></section>" + acts(k + s) + ppiBlock();
+    return crumbs([[name, "#/" + slug], [s + "ª série"]]) + hero(name + " · " + s + "ª série", d[0]) + '<p><a class="btn" href="#/atividades?c=' + k + '">Ver atividades</a></p><section><h2>Unidades</h2><ol class="units">' + d[1].map(function (u, i) { var inf = ((D[k + "Info"] || {})[s] || [])[i] || []; return "<li><h3>" + esc(u) + "</h3>" + (inf[0] ? "<p>" + esc(inf[0]) + "</p>" : "") + codes(inf[1]) + "</li>"; }).join("") + "</ol></section>" + acts(k + s) + ppiBlock();
   }
   function erYear(a) {
     var y = D.er[a];
@@ -139,7 +150,7 @@
     var p = D.progressao[a - 1];
     return crumbs([["Ensino Religioso", "#/ensino-religioso"], [a + "º ano"]]) + hero("Ensino Religioso · " + a + "º ano", y.titulo, y.foco) +
       '<aside class="note"><strong>Progressão:</strong> ' + esc(p[5]) + ". Eixo: " + esc(p[1]) + '. <a href="#/ensino-religioso/progressao">Ver quadro do 1º ao 9º ano</a></aside>' +
-      '<section><h2>Conteúdos</h2><ol class="units">' + y.conteudos.map(function (c, i) { var e = ((D.erInfo || {})[a] || [])[i]; return "<li><h3>" + esc(c) + "</h3>" + (e ? "<p>" + esc(e) + "</p>" : "") + "</li>"; }).join("") + "</ol></section>" + acts("er" + a) +
+      '<p><a class="btn" href="#/atividades?c=er">Ver atividades</a></p>' + '<section><h2>Conteúdos</h2><ol class="units">' + y.conteudos.map(function (c, i) { var e = ((D.erInfo || {})[a] || [])[i]; return "<li><h3>" + esc(c) + "</h3>" + (e ? "<p>" + esc(e) + "</p>" : "") + "</li>"; }).join("") + "</ol></section>" + acts("er" + a) +
       '<section><h2>Habilidades BNCC</h2><dl class="skills">' + y.hab.map(function (h) { return '<dt id="' + h[0] + '"><code>' + h[0] + "</code></dt><dd>" + esc(h[1]) + "</dd>"; }).join("") + "</dl></section>" +
       '<nav class="pager" aria-label="Outros anos">' + (D.er[a - 1] ? '<a href="#/ensino-religioso/' + (a - 1) + '">← ' + (a - 1) + "º ano</a>" : "<span></span>") + (D.er[a + 1] ? '<a href="#/ensino-religioso/' + (a + 1) + '">' + (a + 1) + "º ano →</a>" : "") + "</nav>";
   }
@@ -148,7 +159,7 @@
     var h = location.hash.replace(/^#\/?/, ""), qi = h.indexOf("?"), path = (qi > -1 ? h.slice(0, qi) : h).replace(/\/$/, ""), q = "";
     if (qi > -1) { q = new URLSearchParams(h.slice(qi + 1)).get("q") || ""; }
     var m, html = null;
-    if (pages[path]) html = pages[path](q);
+    if (pages[path]) html = pages[path](q, qi > -1 ? new URLSearchParams(h.slice(qi + 1)).get("c") || "" : "");
     else if ((m = path.match(/^ensino-religioso\/(\d)$/))) html = erYear(+m[1]);
     else if ((m = path.match(/^(filosofia|sociologia)\/(\d)$/))) html = serie(m[1] === "filosofia" ? "fil" : "soc", m[1] === "filosofia" ? "Filosofia" : "Sociologia", m[2]);
     if (html == null) html = hero("Erro 404", "Página não encontrada", "O endereço não existe ou foi movido.") + '<p><a class="btn" href="#/">Voltar ao início</a></p>';
