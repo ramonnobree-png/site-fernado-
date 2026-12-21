@@ -137,13 +137,45 @@
   function topic(k, n, i, title, back, backLabel, kicker, codesStr) {
     var x = ((D.top || {})[k + n] || [])[i];
     if (!x) return null;
-    var list = k === "er" ? D.er[n].conteudos : D[k][n][1], base = back + "/";
-    return crumbs([[backLabel.split(" · ")[0], back.replace(/\/\d$/, "")], [backLabel.split(" · ")[1], back], [title]]) +
-      hero(kicker + " · Tópico " + (i + 1) + " de " + list.length, title) + codes(codesStr) +
-      '<article class="topic">' + x.t.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</article>" +
-      '<div class="grid two"><section class="box"><h2>Conceitos-chave</h2>' + ul(x.c) + '</section><section class="box"><h2>Para revisar</h2>' + ol(x.r) + "</section></div>" +
-      '<section><h2>Referências</h2>' + ul(x.f) + "</section>" +
-      '<nav class="pager" aria-label="Outros tópicos">' + (i > 0 ? '<a href="#' + base.slice(1) + i + '">← ' + esc(list[i - 1]) + "</a>" : '<a href="' + back + '">← ' + esc(backLabel.split(" · ")[1]) + "</a>") + (i + 1 < list.length ? '<a href="#' + base.slice(1) + (i + 2) + '">' + esc(list[i + 1]) + " →</a>" : '<a href="' + back + '">Voltar à lista →</a>') + "</nav>";
+    var list = k === "er" ? D.er[n].conteudos : D[k][n][1], base = back + "/", parts = backLabel.split(" · ");
+    var imgs = ((D.img || {})[k + n] || [])[i] || [];
+    var fig = function (t, cls) { return '<figure class="fig ' + cls + '" data-wiki="' + esc(t) + '"><div class="ph" aria-hidden="true"></div><figcaption>' + esc(t) + "</figcaption></figure>"; };
+    var body = x.t.map(function (p, j) {
+      var f = imgs[j + 1] ? fig(imgs[j + 1], j % 2 ? "left" : "right") : "";
+      return f + "<p" + (j === 0 ? ' class="dropcap"' : "") + ">" + esc(p) + "</p>";
+    }).join("");
+    return crumbs([[parts[0], back.replace(/\/\d$/, "")], [parts[1], back], [title]]) +
+      '<article class="book"><header class="chapter"><span class="ch-kicker">' + esc(kicker) + '</span><span class="ch-num">Capítulo ' + (i + 1) + '</span><h1>' + esc(title) + '</h1><div class="ornament" aria-hidden="true">❦</div>' + (codesStr ? '<p class="bncc-note"><b>Habilidades BNCC:</b> ' + codesStr.split(" ").map(function (c) { return "<code>" + esc(c) + "</code>"; }).join(" ") + "</p>" : "") + "</header>" +
+      (imgs[0] ? fig(imgs[0], "lead") : "") + '<div class="book-text">' + body + "</div>" +
+      '<aside class="side glossary"><h2>Glossário</h2><dl>' + x.c.map(function (c) { var q = c.split(/: | — /); return "<dt>" + esc(q[0]) + "</dt>" + (q[1] ? "<dd>" + esc(q.slice(1).join(": ")) + "</dd>" : ""); }).join("") + "</dl></aside>" +
+      '<aside class="side review"><h2>Revise o capítulo</h2>' + ol(x.r) + "</aside>" +
+      '<section class="refs"><h2>Para saber mais</h2>' + ul(x.f) + '<p class="credit">Imagens: Wikimedia Commons, com licenças livres indicadas na página de cada arquivo.</p></section>' +
+      '<footer class="page-foot"><span>' + esc(parts[0]) + " · " + esc(parts[1]) + '</span><span class="pg">' + (i + 1) + " / " + list.length + "</span></footer></article>" +
+      '<nav class="pager" aria-label="Outros capítulos">' + (i > 0 ? '<a href="#' + base.slice(1) + i + '">← ' + esc(list[i - 1]) + "</a>" : '<a href="' + back + '">← ' + esc(parts[1]) + "</a>") + (i + 1 < list.length ? '<a href="#' + base.slice(1) + (i + 2) + '">' + esc(list[i + 1]) + " →</a>" : '<a href="' + back + '">Voltar ao sumário →</a>') + "</nav>";
+  }
+  // Busca no navegador a imagem livre de cada artigo da Wikipédia indicado; sem resposta, a figura some.
+  function loadImages() {
+    var figs = [].slice.call(main.querySelectorAll("figure[data-wiki]"));
+    if (!figs.length) return;
+    var titles = figs.map(function (f) { return f.getAttribute("data-wiki"); });
+    var url = "https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=640&pilicense=free&titles=" + encodeURIComponent(titles.join("|"));
+    var drop = function (f) { f.parentNode && f.parentNode.removeChild(f); };
+    fetch(url).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) {
+      var q = d.query || {}, map = {};
+      (q.normalized || []).concat(q.redirects || []).forEach(function (m) { map[m.from] = m.to; });
+      var pages = {};
+      Object.keys(q.pages || {}).forEach(function (id) { pages[q.pages[id].title] = q.pages[id]; });
+      figs.forEach(function (f) {
+        var t = f.getAttribute("data-wiki"), pg = pages[map[map[t]] || map[t] || t];
+        if (!pg || !pg.thumbnail) return drop(f);
+        var img = new Image();
+        img.alt = t; img.loading = "lazy"; img.decoding = "async"; img.src = pg.thumbnail.source;
+        img.onerror = function () { drop(f); };
+        var ph = f.querySelector(".ph"); ph.parentNode.replaceChild(img, ph);
+        var cap = f.querySelector("figcaption");
+        cap.innerHTML = esc(pg.title) + ' <a class="lic" href="https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(pg.pageimage) + '" target="_blank" rel="noopener">Wikimedia Commons</a>';
+      });
+    }).catch(function () { figs.forEach(drop); });
   }
   function ppiBlock() {
     return '<section><h2>Paradigma Pedagógico Inaciano</h2><ol class="ppi">' + D.ppi.map(function (p) { return "<li><h3>" + esc(p[0]) + "</h3><p>" + esc(p[1]) + "</p></li>"; }).join("") + "</ol></section>";
@@ -192,6 +224,7 @@
     window.scrollTo(0, 0);
     if (render.started) main.focus({ preventScroll: true });
     render.started = true;
+    loadImages();
   }
 
   document.addEventListener("submit", function (e) {

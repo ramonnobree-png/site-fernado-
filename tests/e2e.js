@@ -15,9 +15,19 @@ const errs = [];
   for (const vp of [{ width: 1280, height: 800 }, { width: 375, height: 740 }]) {
     const p = await b.newPage({ viewport: vp });
     p.on('pageerror', e => errs.push(`[${vp.width}] JS: ${e.message}`));
-    p.on('console', m => m.type() === 'error' && errs.push(`[${vp.width}] console: ${m.text()}`));
+    p.on('console', m => m.type() === 'error' && !m.text().includes('500') && errs.push(`[${vp.width}] console: ${m.text()}`));
     p.on('requestfailed', r => errs.push(`[${vp.width}] request: ${r.url()}`));
-    p.on('response', r => r.status() >= 400 && errs.push(`[${vp.width}] HTTP ${r.status()} ${r.url()}`));
+    p.on('response', r => r.status() >= 400 && !r.url().includes('wikipedia.org') && errs.push(`[${vp.width}] HTTP ${r.status()} ${r.url()}`));
+    // Simula a API da Wikipédia e o Wikimedia Commons (sem rede no teste)
+    let wikiCalls = 0;
+    await p.route('https://pt.wikipedia.org/**', r => {
+      wikiCalls++;
+      const titles = new URL(r.request().url()).searchParams.get('titles').split('|');
+      const pages = {}; titles.forEach((t, i) => pages[i + 1] = { title: t, pageimage: 'Teste.jpg', thumbnail: { source: 'https://upload.wikimedia.org/teste/' + i + '.svg' } });
+      r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ query: { pages } }) });
+    });
+    await p.route('https://upload.wikimedia.org/**', r => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#c9a"/></svg>' }));
+    p.wikiCalls = () => wikiCalls;
     await p.goto(base);
     const seen = new Set(), queue = ['#/'];
     while (queue.length) {
@@ -58,6 +68,14 @@ const errs = [];
       if (await p.evaluate(() => document.activeElement.id) !== 'main') errs.push('link "pular para o conteúdo" falhou');
       if (await p.textContent('main h1') === 'Página não encontrada') errs.push('pular conteúdo gera 404');
     }
+    await p.evaluate(() => location.hash = '#/filosofia/1/4'); await p.waitForTimeout(300);
+    const figs = await p.evaluate(() => [...document.querySelectorAll('main figure img')].filter(i => i.complete && i.naturalWidth > 0).length);
+    if (figs !== 3) errs.push(`[${vp.width}] capítulo Sócrates/Platão/Aristóteles: ${figs} imagens carregadas (esperado 3)`);
+    if (!(await p.$('.book .dropcap'))) errs.push('capítulo sem letra capitular');
+    await p.screenshot({ path: `/tmp/claude-0/s/book-${vp.width}.png`, fullPage: true });
+    await p.route('https://pt.wikipedia.org/**', r => r.fulfill({ status: 500, body: '' }));
+    await p.evaluate(() => location.hash = '#/filosofia/1/5'); await p.waitForTimeout(300);
+    if (await p.$('main figure')) errs.push('figura sem imagem deveria sumir quando a Wikipédia falha');
     await p.evaluate(() => location.hash = '#/ensino-religioso/progressao'); await p.waitForTimeout(30);
     await p.screenshot({ path: `/tmp/claude-0/s/shot-${vp.width}.png`, fullPage: false });
   }
