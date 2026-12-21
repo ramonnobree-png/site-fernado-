@@ -76,3 +76,4 @@ code{background:#eef2f7;color:var(--navy);padding:.1rem .35rem;border-radius:5px
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.top,.foot,.search{display:none}body{background:#fff}}
+.units{padding-left:1.2rem}.units li{margin:0 0 1rem}.units h3{margin:0}.units p{margin:.2rem 0}.codes code{font-size:.78rem;margin-right:.2rem}.act .src{font-size:.82rem;font-style:italic;margin-top:.6rem}

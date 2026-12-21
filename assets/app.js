@@ -18,6 +18,11 @@
   var searchForm = function (q) {
     return '<form class="search" role="search" action="#/busca"><label for="q">Buscar por tema ou habilidade BNCC</label><div><input id="q" name="q" type="search" placeholder="Ex.: EF08ER05, Estado laico, mito" value="' + esc(q || "") + '"><button type="submit">Buscar</button></div></form>';
   };
+  var codes = function (c) { return c ? '<p class="codes">' + c.split(" ").map(function (x) { return "<code>" + esc(x) + "</code>"; }).join(" ") + "</p>" : ""; };
+  var acts = function (key) {
+    var a = (D.atividades || {})[key];
+    return a ? '<section><h2>Atividades</h2><div class="grid">' + a.map(function (x) { return '<article class="card static act"><span class="kicker">' + esc(x[1]) + "</span><h3>" + esc(x[0]) + "</h3><p>" + esc(x[2]) + '</p><p class="src">Fonte: ' + esc(x[3]) + "</p></article>"; }).join("") + '</div><p class="muted">Atividades autorais inspiradas nas obras citadas. Veja todas as <a href="#/fontes">fontes</a>.</p></section>' : "";
+  };
   var empty = function (t) { return '<div class="empty" role="status">' + esc(t) + "</div>"; };
 
   // Índice de busca construído a partir dos dados.
@@ -33,6 +38,10 @@
     Object.keys(D[c[0]]).forEach(function (s) {
       D[c[0]][s][1].forEach(function (u) { index.push([c[1] + " · " + s + "ª série", u, "#/" + c[2] + "/" + s]); });
     });
+  });
+  Object.keys(D.atividades || {}).forEach(function (k) {
+    var h = k.indexOf("er") === 0 ? "#/ensino-religioso/" + k.slice(2) : "#/" + (k.indexOf("fil") === 0 ? "filosofia/" : "sociologia/") + k.slice(3);
+    D.atividades[k].forEach(function (x) { index.push(["Atividade · " + x[1], x[0] + " — " + x[2], h]); });
   });
   var norm = function (s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
 
@@ -97,6 +106,11 @@
         "<section><h2>Fluxo editorial</h2><p class=\"flow\">Rascunho → Em revisão → Aprovado → Publicado → Arquivado</p><p class=\"muted\">Ajustes solicitados voltam para rascunho. Toda publicação registra autor, revisor, data, versão e fontes.</p></section>" +
         "<section><h2>Perfis</h2>" + ul(["Administrador principal: acesso total, convites, auditoria", "Editor/Professor: cria e envia para revisão", "Revisor pedagógico: aprova ou pede ajustes", "Visitante: consulta conteúdos públicos"]) + "</section>";
     },
+    "fontes": function () {
+      return crumbs([["Fontes"]]) + hero("Referências", "Fontes e referências", "Documentos oficiais, obras em domínio público e livros didáticos usados como base para conteúdos e atividades.") +
+        (D.fontes || []).map(function (g) { return "<section><h2>" + esc(g[0]) + "</h2><ul>" + g[1].map(function (f) { return "<li>" + (f[1] ? '<a href="' + esc(f[1]) + '" target="_blank" rel="noopener">' + esc(f[0]) + "</a>" : esc(f[0])) + "</li>"; }).join("") + "</ul></section>"; }).join("") +
+        '<aside class="note">As atividades do portal são autorais e indicam a obra que as inspirou. Textos e exercícios de livros didáticos não são reproduzidos, por direitos autorais.</aside>';
+    },
     "busca": function (q) {
       q = (q || "").trim();
       var t = norm(q), res = t.length < 2 ? [] : index.filter(function (i) { return norm(i[0] + " " + i[1]).indexOf(t) > -1; });
@@ -117,7 +131,7 @@
   function serie(k, name, s) {
     var d = D[k][s], slug = name.toLowerCase();
     if (!d) return null;
-    return crumbs([[name, "#/" + slug], [s + "ª série"]]) + hero(name + " · " + s + "ª série", d[0]) + "<section><h2>Unidades sugeridas</h2>" + ol(d[1]) + "</section>" + ppiBlock();
+    return crumbs([[name, "#/" + slug], [s + "ª série"]]) + hero(name + " · " + s + "ª série", d[0]) + '<section><h2>Unidades</h2><ol class="units">' + d[1].map(function (u, i) { var inf = ((D[k + "Info"] || {})[s] || [])[i] || []; return "<li><h3>" + esc(u) + "</h3>" + (inf[0] ? "<p>" + esc(inf[0]) + "</p>" : "") + codes(inf[1]) + "</li>"; }).join("") + "</ol></section>" + acts(k + s) + ppiBlock();
   }
   function erYear(a) {
     var y = D.er[a];
@@ -125,7 +139,7 @@
     var p = D.progressao[a - 1];
     return crumbs([["Ensino Religioso", "#/ensino-religioso"], [a + "º ano"]]) + hero("Ensino Religioso · " + a + "º ano", y.titulo, y.foco) +
       '<aside class="note"><strong>Progressão:</strong> ' + esc(p[5]) + ". Eixo: " + esc(p[1]) + '. <a href="#/ensino-religioso/progressao">Ver quadro do 1º ao 9º ano</a></aside>' +
-      "<section><h2>Conteúdos</h2>" + ol(y.conteudos) + "</section>" +
+      '<section><h2>Conteúdos</h2><ol class="units">' + y.conteudos.map(function (c, i) { var e = ((D.erInfo || {})[a] || [])[i]; return "<li><h3>" + esc(c) + "</h3>" + (e ? "<p>" + esc(e) + "</p>" : "") + "</li>"; }).join("") + "</ol></section>" + acts("er" + a) +
       '<section><h2>Habilidades BNCC</h2><dl class="skills">' + y.hab.map(function (h) { return '<dt id="' + h[0] + '"><code>' + h[0] + "</code></dt><dd>" + esc(h[1]) + "</dd>"; }).join("") + "</dl></section>" +
       '<nav class="pager" aria-label="Outros anos">' + (D.er[a - 1] ? '<a href="#/ensino-religioso/' + (a - 1) + '">← ' + (a - 1) + "º ano</a>" : "<span></span>") + (D.er[a + 1] ? '<a href="#/ensino-religioso/' + (a + 1) + '">' + (a + 1) + "º ano →</a>" : "") + "</nav>";
   }
