@@ -89,7 +89,7 @@ code{background:#eef2f7;color:var(--navy);padding:.1rem .35rem;border-radius:5px
 .chapter h1{font-size:clamp(1.7rem,4.2vw,2.5rem);margin:.2rem 0 .4rem}
 .ornament{color:var(--gold);font-size:1.5rem;line-height:1}
 .bncc-note{font-size:.85rem;color:var(--muted);margin:.8rem 0 0}
-.book-text{font-family:Georgia,"Times New Roman",serif;font-size:1.08rem;line-height:1.75;color:#2a2620;text-align:justify;hyphens:auto}
+.book-text{font-family:Georgia,"Times New Roman",serif;font-size:1.08rem;line-height:1.75;color:#2a2620;text-align:left;hyphens:manual;overflow-wrap:break-word}
 .book-text p{margin:0 0 1rem;text-indent:1.4em}
 .book-text p.dropcap{text-indent:0}
 .dropcap::first-letter{float:left;font-size:3.6em;line-height:.85;padding:.08em .1em 0 0;color:var(--navy);font-weight:bold}
@@ -112,3 +112,7 @@ code{background:#eef2f7;color:var(--navy);padding:.1rem .35rem;border-radius:5px
 .page-foot{display:flex;justify-content:space-between;border-top:1px solid #e9e0cc;margin-top:2rem;padding-top:.6rem;font-family:Georgia,serif;font-style:italic;font-size:.85rem;color:var(--muted)}
 @media (max-width:600px){.fig.right,.fig.left{float:none;width:100%;margin:.4rem 0 1rem}.book-text{text-align:left}}
 @media print{.book{box-shadow:none;border:0}}
+@media (min-width:760px){.book-text{text-align:justify;text-justify:inter-word}}
+body,.card,.topic,.results a{overflow-wrap:break-word;hyphens:manual}
+.chapter h1{overflow-wrap:normal;word-break:normal}
+.crumbs{overflow-wrap:anywhere}
