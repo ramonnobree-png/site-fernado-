@@ -30,18 +30,22 @@
   Object.keys(D.er).forEach(function (a) {
     var y = D.er[a], h = "#/ensino-religioso/" + a;
     index.push([a + "º ano · Ensino Religioso", y.titulo + " — " + y.foco, h]);
-    y.conteudos.forEach(function (c) { index.push([a + "º ano · Ensino Religioso", c, h]); });
+    y.conteudos.forEach(function (c, i) { index.push([a + "º ano · Ensino Religioso", c, h + "/" + (i + 1)]); });
     y.hab.forEach(function (x) { index.push([x[0] + " · " + a + "º ano", x[1], h]); });
   });
   D.progressao.forEach(function (r) { index.push([r[0] + " ano · Progressão vertical", r[2] + " — " + r[3], "#/ensino-religioso/progressao"]); });
   [["fil", "Filosofia", "filosofia"], ["soc", "Sociologia", "sociologia"]].forEach(function (c) {
     Object.keys(D[c[0]]).forEach(function (s) {
-      D[c[0]][s][1].forEach(function (u) { index.push([c[1] + " · " + s + "ª série", u, "#/" + c[2] + "/" + s]); });
+      D[c[0]][s][1].forEach(function (u, i) { index.push([c[1] + " · " + s + "ª série", u, "#/" + c[2] + "/" + s + "/" + (i + 1)]); });
     });
   });
   Object.keys(D.atividades || {}).forEach(function (k) {
     var h = k.indexOf("er") === 0 ? "#/ensino-religioso/" + k.slice(2) : "#/" + (k.indexOf("fil") === 0 ? "filosofia/" : "sociologia/") + k.slice(3);
     D.atividades[k].forEach(function (x) { index.push(["Atividade · " + x[1], x[0] + " — " + x[2], h]); });
+  });
+  Object.keys(D.top || {}).forEach(function (k) {
+    var comp = k.replace(/\d/g, ""), n = k.replace(/\D/g, ""), base = comp === "er" ? "#/ensino-religioso/" : comp === "fil" ? "#/filosofia/" : "#/sociologia/";
+    D.top[k].forEach(function (x, i) { var title = comp === "er" ? D.er[n].conteudos[i] : D[comp][n][1][i]; index.push(["Resumo · " + title, x.t.join(" ") + " " + x.c.join(" "), base + n + "/" + (i + 1)]); });
   });
   var norm = function (s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
 
@@ -126,10 +130,21 @@
       q = (q || "").trim();
       var t = norm(q), res = t.length < 2 ? [] : index.filter(function (i) { return norm(i[0] + " " + i[1]).indexOf(t) > -1; });
       return crumbs([["Busca"]]) + hero("Busca", q ? "Resultados para “" + q + "”" : "Buscar no portal") + searchForm(q) +
-        (q.length < 2 ? empty("Digite pelo menos 2 caracteres.") : res.length ? '<p class="muted" role="status">' + res.length + " resultado(s)</p><ul class=\"results\">" + res.slice(0, 80).map(function (r) { return '<li><a href="' + r[2] + '"><span class="kicker">' + esc(r[0]) + "</span>" + esc(r[1]) + "</a></li>"; }).join("") + "</ul>" : empty("Nada encontrado. Tente outro termo ou um código como EF07ER05."));
+        (q.length < 2 ? empty("Digite pelo menos 2 caracteres.") : res.length ? '<p class="muted" role="status">' + res.length + " resultado(s)</p><ul class=\"results\">" + res.slice(0, 80).map(function (r) { return '<li><a href="' + r[2] + '"><span class="kicker">' + esc(r[0]) + "</span>" + esc(r[1].length > 220 ? r[1].slice(0, 220) + "…" : r[1]) + "</a></li>"; }).join("") + "</ul>" : empty("Nada encontrado. Tente outro termo ou um código como EF07ER05."));
     }
   };
 
+  function topic(k, n, i, title, back, backLabel, kicker, codesStr) {
+    var x = ((D.top || {})[k + n] || [])[i];
+    if (!x) return null;
+    var list = k === "er" ? D.er[n].conteudos : D[k][n][1], base = back + "/";
+    return crumbs([[backLabel.split(" · ")[0], back.replace(/\/\d$/, "")], [backLabel.split(" · ")[1], back], [title]]) +
+      hero(kicker + " · Tópico " + (i + 1) + " de " + list.length, title) + codes(codesStr) +
+      '<article class="topic">' + x.t.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</article>" +
+      '<div class="grid two"><section class="box"><h2>Conceitos-chave</h2>' + ul(x.c) + '</section><section class="box"><h2>Para revisar</h2>' + ol(x.r) + "</section></div>" +
+      '<section><h2>Referências</h2>' + ul(x.f) + "</section>" +
+      '<nav class="pager" aria-label="Outros tópicos">' + (i > 0 ? '<a href="#' + base.slice(1) + i + '">← ' + esc(list[i - 1]) + "</a>" : '<a href="' + back + '">← ' + esc(backLabel.split(" · ")[1]) + "</a>") + (i + 1 < list.length ? '<a href="#' + base.slice(1) + (i + 2) + '">' + esc(list[i + 1]) + " →</a>" : '<a href="' + back + '">Voltar à lista →</a>') + "</nav>";
+  }
   function ppiBlock() {
     return '<section><h2>Paradigma Pedagógico Inaciano</h2><ol class="ppi">' + D.ppi.map(function (p) { return "<li><h3>" + esc(p[0]) + "</h3><p>" + esc(p[1]) + "</p></li>"; }).join("") + "</ol></section>";
   }
@@ -142,7 +157,7 @@
   function serie(k, name, s) {
     var d = D[k][s], slug = name.toLowerCase();
     if (!d) return null;
-    return crumbs([[name, "#/" + slug], [s + "ª série"]]) + hero(name + " · " + s + "ª série", d[0]) + '<p><a class="btn" href="#/atividades?c=' + k + '">Ver atividades</a></p><section><h2>Unidades</h2><ol class="units">' + d[1].map(function (u, i) { var inf = ((D[k + "Info"] || {})[s] || [])[i] || []; return "<li><h3>" + esc(u) + "</h3>" + (inf[0] ? "<p>" + esc(inf[0]) + "</p>" : "") + codes(inf[1]) + "</li>"; }).join("") + "</ol></section>" + acts(k + s) + ppiBlock();
+    return crumbs([[name, "#/" + slug], [s + "ª série"]]) + hero(name + " · " + s + "ª série", d[0]) + '<p><a class="btn" href="#/atividades?c=' + k + '">Ver atividades</a></p><section><h2>Unidades</h2><ol class="units">' + d[1].map(function (u, i) { var inf = ((D[k + "Info"] || {})[s] || [])[i] || []; return '<li><h3><a href="#/' + slug + "/" + s + "/" + (i + 1) + '">' + esc(u) + "</a></h3>" + (inf[0] ? "<p>" + esc(inf[0]) + "</p>" : "") + codes(inf[1]) + "</li>"; }).join("") + "</ol></section>" + acts(k + s) + ppiBlock();
   }
   function erYear(a) {
     var y = D.er[a];
@@ -150,7 +165,7 @@
     var p = D.progressao[a - 1];
     return crumbs([["Ensino Religioso", "#/ensino-religioso"], [a + "º ano"]]) + hero("Ensino Religioso · " + a + "º ano", y.titulo, y.foco) +
       '<aside class="note"><strong>Progressão:</strong> ' + esc(p[5]) + ". Eixo: " + esc(p[1]) + '. <a href="#/ensino-religioso/progressao">Ver quadro do 1º ao 9º ano</a></aside>' +
-      '<p><a class="btn" href="#/atividades?c=er">Ver atividades</a></p>' + '<section><h2>Conteúdos</h2><ol class="units">' + y.conteudos.map(function (c, i) { var e = ((D.erInfo || {})[a] || [])[i]; return "<li><h3>" + esc(c) + "</h3>" + (e ? "<p>" + esc(e) + "</p>" : "") + "</li>"; }).join("") + "</ol></section>" + acts("er" + a) +
+      '<p><a class="btn" href="#/atividades?c=er">Ver atividades</a></p>' + '<section><h2>Conteúdos</h2><ol class="units">' + y.conteudos.map(function (c, i) { var e = ((D.erInfo || {})[a] || [])[i]; return '<li><h3><a href="#/ensino-religioso/' + a + "/" + (i + 1) + '">' + esc(c) + "</a></h3>" + (e ? "<p>" + esc(e) + "</p>" : "") + "</li>"; }).join("") + "</ol></section>" + acts("er" + a) +
       '<section><h2>Habilidades BNCC</h2><dl class="skills">' + y.hab.map(function (h) { return '<dt id="' + h[0] + '"><code>' + h[0] + "</code></dt><dd>" + esc(h[1]) + "</dd>"; }).join("") + "</dl></section>" +
       '<nav class="pager" aria-label="Outros anos">' + (D.er[a - 1] ? '<a href="#/ensino-religioso/' + (a - 1) + '">← ' + (a - 1) + "º ano</a>" : "<span></span>") + (D.er[a + 1] ? '<a href="#/ensino-religioso/' + (a + 1) + '">' + (a + 1) + "º ano →</a>" : "") + "</nav>";
   }
@@ -162,6 +177,8 @@
     if (pages[path]) html = pages[path](q, qi > -1 ? new URLSearchParams(h.slice(qi + 1)).get("c") || "" : "");
     else if ((m = path.match(/^ensino-religioso\/(\d)$/))) html = erYear(+m[1]);
     else if ((m = path.match(/^(filosofia|sociologia)\/(\d)$/))) html = serie(m[1] === "filosofia" ? "fil" : "soc", m[1] === "filosofia" ? "Filosofia" : "Sociologia", m[2]);
+    else if ((m = path.match(/^ensino-religioso\/(\d)\/(\d+)$/)) && D.er[m[1]]) html = topic("er", m[1], +m[2] - 1, D.er[m[1]].conteudos[+m[2] - 1] || "", "#/ensino-religioso/" + m[1], "Ensino Religioso · " + m[1] + "º ano", "Ensino Religioso · " + m[1] + "º ano", "");
+    else if ((m = path.match(/^(filosofia|sociologia)\/(\d)\/(\d+)$/))) { var kk = m[1] === "filosofia" ? "fil" : "soc", nm = m[1] === "filosofia" ? "Filosofia" : "Sociologia", ss = D[kk][m[2]], ii = +m[3] - 1; html = ss ? topic(kk, m[2], ii, ss[1][ii] || "", "#/" + m[1] + "/" + m[2], nm + " · " + m[2] + "ª série", nm + " · " + m[2] + "ª série", (((D[kk + "Info"] || {})[m[2]] || [])[ii] || [])[1]) : null; }
     if (html == null) html = hero("Erro 404", "Página não encontrada", "O endereço não existe ou foi movido.") + '<p><a class="btn" href="#/">Voltar ao início</a></p>';
     main.innerHTML = html;
     var t = main.querySelector("h1");
