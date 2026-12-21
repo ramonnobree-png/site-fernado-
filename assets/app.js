@@ -97,7 +97,7 @@
       var sel = function (id, label, opts) { return '<label>' + esc(label) + '<select id="' + id + '"><option value="">Todos</option>' + opts.map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("") + "</select></label>"; };
       return crumbs([["Banco de questões"]]) + hero("ENEM e vestibulares", "Banco de questões", "Questões oficiais referenciadas, autorais, adaptadas e comentadas, com fonte, gabarito conferido e habilidade BNCC.") +
         '<form class="filters" aria-label="Filtros">' + sel("f-exame", "Exame", ["ENEM", "UFMG", "UNICAMP", "FUVEST", "UNESP", "PUC", "Autoral"]) + sel("f-comp", "Componente", ["Filosofia", "Sociologia", "Ensino Religioso", "Interdisciplinar"]) + sel("f-dif", "Dificuldade", ["Introdutória", "Intermediária", "Avançada"]) + sel("f-fmt", "Formato", ["Múltipla escolha", "Resposta aberta", "Análise de texto", "Imagem", "Gráfico", "Charge", "Estudo de caso"]) + "</form>" +
-        empty("Nenhuma questão publicada ainda. Toda questão passa por conferência de gabarito, fonte e licença antes de aparecer aqui.") +
+        '<div id="q-list">' + questionList() + "</div>" +
         "<section><h2>Modos de estudo previstos</h2>" + ul(["Treino por tema", "Treino por habilidade", "Lista personalizada", "Simulado cronometrado ou sem tempo", "Revisão de erros e questões favoritas", "Relatório de desempenho por assunto", "Exportação para PDF"]) + "</section>";
     },
     "biblioteca": function () {
@@ -105,10 +105,8 @@
         '<aside class="note">Cada recurso registra autor, fonte, licença, data e texto alternativo. Só entram imagens originais, licenciadas ou autorizadas.</aside>';
     },
     "admin": function () {
-      return crumbs([["Área administrativa"]]) + hero("Acesso restrito", "Área administrativa", "Painel para criar, revisar, publicar e arquivar conteúdos, planejamentos, questões e mídias pelo navegador.") +
-        '<div class="empty" role="status"><strong>Em ativação.</strong> O acesso será liberado para o e-mail do administrador principal, com login verificado por e-mail. Nenhuma senha fica no código.</div>' +
-        "<section><h2>Fluxo editorial</h2><p class=\"flow\">Rascunho → Em revisão → Aprovado → Publicado → Arquivado</p><p class=\"muted\">Ajustes solicitados voltam para rascunho. Toda publicação registra autor, revisor, data, versão e fontes.</p></section>" +
-        "<section><h2>Perfis</h2>" + ul(["Administrador principal: acesso total, convites, auditoria", "Editor/Professor: cria e envia para revisão", "Revisor pedagógico: aprova ou pede ajustes", "Visitante: consulta conteúdos públicos"]) + "</section>";
+      return crumbs([["Área administrativa"]]) + hero("Acesso restrito", "Área administrativa", "Crie, revise, publique e arquive capítulos, atividades e questões pelo navegador.") + '<div id="admin-root"></div>' +
+        "<section><h2>Fluxo editorial</h2><p class=\"flow\">Rascunho → Em revisão → Publicado → Arquivado</p><p class=\"muted\">Editores criam e enviam para revisão; revisores e administradores publicam. Toda alteração fica no histórico com autor e data.</p></section>";
     },
     "atividades": function (q, c) {
       var names = { fil: "Filosofia", soc: "Sociologia", er: "Ensino Religioso" }, A = D.atividades || {}, total = 0;
@@ -177,6 +175,21 @@
       });
     }).catch(function () { figs.forEach(drop); });
   }
+  function questionList(f) {
+    f = f || {};
+    var qs = (D.questoes || []).filter(function (q) { return (!f.exame || (q.exame || "").toUpperCase() === f.exame.toUpperCase()) && (!f.comp || q.componente === f.comp) && (!f.dif || q.dificuldade === f.dif); });
+    if (!qs.length) return empty((D.questoes || []).length ? "Nenhuma questão com esses filtros." : "Nenhuma questão publicada ainda. Toda questão passa por conferência de gabarito, fonte e licença antes de aparecer aqui.");
+    return '<p class="muted" role="status">' + qs.length + " questão(ões)</p>" + qs.map(function (q, n) {
+      return '<article class="card static q"><span class="kicker">' + esc([q.componente, q.exame, q.ano, q.dificuldade].filter(Boolean).join(" · ")) + "</span><p>" + esc(q.enunciado) + "</p>" +
+        (q.alternativas && q.alternativas.length ? '<ol type="A">' + q.alternativas.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ol>" : "") +
+        "<details><summary>Ver gabarito e resolução</summary>" + (q.gabarito ? "<p><b>Gabarito: " + esc(q.gabarito) + "</b></p>" : "") + (q.explicacao ? "<p>" + esc(q.explicacao) + "</p>" : "") + (q.habilidade ? "<p><code>" + esc(q.habilidade) + "</code></p>" : "") + '<p class="src">Fonte: ' + esc(q.fonte || "—") + " · " + esc(q.licenca || "") + "</p></details></article>";
+    }).join("");
+  }
+  document.addEventListener("change", function (e) {
+    if (!e.target.closest || !e.target.closest(".filters")) return;
+    var v = function (id) { var el = document.getElementById(id); return el ? el.value : ""; };
+    var box = document.getElementById("q-list"); if (box) box.innerHTML = questionList({ exame: v("f-exame"), comp: v("f-comp"), dif: v("f-dif") });
+  });
   function ppiBlock() {
     return '<section><h2>Paradigma Pedagógico Inaciano</h2><ol class="ppi">' + D.ppi.map(function (p) { return "<li><h3>" + esc(p[0]) + "</h3><p>" + esc(p[1]) + "</p></li>"; }).join("") + "</ol></section>";
   }
@@ -225,6 +238,7 @@
     if (render.started) main.focus({ preventScroll: true });
     render.started = true;
     loadImages();
+    if (path === "admin" && window.PortalAdmin) window.PortalAdmin.mount();
   }
 
   document.addEventListener("submit", function (e) {
